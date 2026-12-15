@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "id": "vehicle-inspection-calc",
+      "name": "车辆年检计算器",
+      "description": "计算车辆年检时间与下一次办理节点",
+      "path": "./vehicle-inspection-calc/",
+      "icon": "./vehicle-inspection-calc/favicon.svg",
+      "order": 10,
+      "category": "车辆工具",
+      "tags": [
+        "汽车",
+        "年检",
+        "计算器"
+      ]
+    },
+    {
+      "id": "battery-calc",
+      "name": "电量计算器",
+      "description": "估算 12V 车用电池的骑行补电、停放耗电与充满时间",
+      "path": "./battery-calc/",
+      "icon": "./battery-calc/favicon.svg",
+      "order": 20,
+      "category": "车辆工具",
+      "tags": [
+        "电池",
+        "骑行",
+        "计算器"
+      ]
+    }
+  ]
+}

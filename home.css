@@ -132,6 +132,10 @@ h1 {
     transform 160ms ease;
 }
 
+.project-item + .project-item {
+  margin-top: 12px;
+}
+
 .project-item:hover,
 .project-item:focus-visible {
   border-color: #087e8b;
@@ -216,4 +220,30 @@ footer {
     width: 28px;
     height: 28px;
   }
+}
+
+.project-content strong {
+  overflow-wrap: anywhere;
+}
+
+.project-icon img {
+  object-fit: contain;
+}
+
+#project-status {
+  color: #526068;
+  font-size: 14px;
+}
+
+#project-status:empty {
+  display: none;
+}
+
+#retry {
+  border: 1px solid #087e8b;
+  border-radius: 6px;
+  background: #fff;
+  color: #087e8b;
+  padding: 8px 16px;
+  cursor: pointer;
 }

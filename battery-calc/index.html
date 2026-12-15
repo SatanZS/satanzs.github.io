@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="根据静置电压、骑行习惯和设备功率，估算 12V 车用铅酸电池的电量变化及充满时间。" />
+    <title>电量计算器 · SatanZS</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="./assets/index-ByxwKSzQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CGUTLnqt.css">
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <img src="./favicon.svg" alt="" width="38" height="38" />
+        <h1>电量计算器</h1>
+        <span class="subtitle">12V 车用铅酸电池</span>
+        <button type="button" id="help" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#book"/></svg>计算说明
+        </button>
+      </div>
+    </header>
+
+    <button type="button" id="quick" hidden>
+      首日净变化 <strong id="quick-net"></strong><span>返回顶部 ↑</span>
+    </button>
+    <main class="wrap">
+      <form class="card settings" id="settings" novalidate>
+        <section>
+          <div class="row">
+            <h2><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#battery"/></svg>电池参数</h2>
+            <button type="button" id="reset-settings"><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#reset"/></svg>恢复默认</button>
+          </div>
+          <div class="row voltage">
+            <label for="voltage">熄火静置电压</label>
+            <div class="field">
+              <input id="voltage" type="number" inputmode="decimal" min="11.4" max="12.8" step="0.01" value="12.2" required />
+              V
+            </div>
+          </div>
+          <input id="slider" type="range" min="11.4" max="12.8" step="0.01" value="12.2" aria-label="调节静置电压（V）" />
+          <div class="row ticks"><span>11.4 V</span><span>12.8 V</span></div>
+          <div class="pair">
+            <label>电池容量
+              <span class="field"><input id="capacity" type="number" inputmode="decimal" min="0.1" max="500" step="any" value="8" required />Ah</span>
+            </label>
+            <label>充电效率
+              <span class="field"><input id="efficiency" type="number" inputmode="decimal" min="1" max="100" step="any" value="80" required />%</span>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <div class="row mode-row">
+            <h2><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#route"/></svg>骑行与停放</h2>
+            <div id="mode" class="segments" role="group" aria-label="计算模式">
+              <button type="button" aria-pressed="true" value="simple">简易</button>
+              <button type="button" aria-pressed="false" value="multi">多行程</button>
+            </div>
+          </div>
+          <fieldset id="simple" class="pair">
+            <label>每日总里程
+              <span class="field"><input id="distance" type="number" inputmode="decimal" min="0" max="3000" step="any" value="15" required />km</span>
+            </label>
+            <label>平均车速
+              <span class="field"><input id="speed" type="number" inputmode="decimal" min="0.1" max="300" step="any" value="30" required />km/h</span>
+            </label>
+            <label>每日启动次数
+              <span class="field"><input id="starts" type="number" inputmode="numeric" min="0" max="999" value="1" required />次</span>
+            </label>
+            <div>
+              <div class="row">
+                <label for="parking">停放时长</label>
+                <label class="auto"><input id="auto" type="checkbox" checked />自动</label>
+              </div>
+              <div class="field"><input id="parking" type="number" inputmode="decimal" min="0" max="24" step="any" value="23.5" required readonly />h</div>
+            </div>
+          </fieldset>
+          <fieldset id="multi" hidden disabled>
+            <p class="caption">按出发顺序填写。两种模式分别保存行程，末段停放自动补足 24 小时。</p>
+            <div id="trips"></div>
+            <button type="button" id="add-trip"><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#add"/></svg>添加行程</button>
+          </fieldset>
+          <template id="trip-template">
+            <div class="trip" role="group">
+              <div class="row">
+                <strong></strong>
+                <button type="button" class="copy">复制</button>
+                <button type="button" class="remove">删除</button>
+              </div>
+              <div class="pair">
+                <label>里程
+                  <span class="field"><input name="distance" type="number" inputmode="decimal" min="0" max="3000" step="any" value="0" required />km</span>
+                </label>
+                <div>
+                  <select name="method" aria-label="骑行时间计算方式">
+                    <option value="speed">平均车速</option>
+                    <option value="minutes">骑行时长</option>
+                  </select>
+                  <div class="field"><input name="speed" aria-label="平均车速" type="number" inputmode="decimal" min="0.1" max="300" step="any" value="30" required />km/h</div>
+                  <div class="field"><input name="minutes" aria-label="骑行时长" type="number" inputmode="decimal" min="0.01" max="1440" step="any" required />分钟</div>
+                </div>
+                <label>启动次数
+                  <span class="field"><input name="starts" type="number" inputmode="numeric" min="0" max="999" value="1" required />次</span>
+                </label>
+                <label>骑行后停放 <small>自动</small>
+                  <span class="field"><input name="parking" type="number" inputmode="decimal" min="0" max="24" step="any" value="0" required />h</span>
+                </label>
+              </div>
+              <div class="row trip-footer">
+                <label class="auto"><input type="checkbox" name="custom" />单独设置功率</label>
+                <span class="trip-result"></span>
+              </div>
+              <div class="pair overrides">
+                <label>发电机余量
+                  <span class="field"><input name="margin" type="number" inputmode="decimal" min="0" max="5000" step="any" required />W</span>
+                </label>
+                <label>设备总功率
+                  <span class="field"><input name="load" type="number" inputmode="decimal" min="0" max="50000" step="any" required />W</span>
+                </label>
+              </div>
+            </div>
+          </template>
+          <div id="route-total" class="caption"></div>
+          <p class="error" id="time-error" role="alert" hidden></p>
+        </section>
+
+        <section>
+          <div class="row">
+            <h2><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#clock"/></svg>启动与待机</h2>
+            <label class="auto"><input type="checkbox" id="include-start" checked />计入启动耗电</label>
+          </div>
+          <div class="pair">
+            <label>静态电流
+              <span class="field"><input id="current" type="number" inputmode="decimal" min="0" max="5000" step="any" value="20" required />mA</span>
+            </label>
+            <div>单次启动耗电<strong id="per-start"></strong></div>
+          </div>
+          <fieldset class="pair" id="starter">
+            <label>平均启动电流
+              <span class="field"><input id="startCurrent" type="number" inputmode="decimal" min="0" max="2000" step="any" value="60" required />A</span>
+            </label>
+            <label>单次启动时长
+              <span class="field"><input id="startSeconds" type="number" inputmode="decimal" min="0" max="60" step="any" value="2" required />秒</span>
+            </label>
+          </fieldset>
+          <p class="caption">启动参数为示例值，请根据车辆实测情况调整。</p>
+        </section>
+
+        <section>
+          <h2><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#bolt"/></svg>发电与用电</h2>
+          <div class="row generator">
+            <label for="margin">发电机余量<small>扣除原车用电后可用的功率</small></label>
+            <div class="field"><input id="margin" type="number" inputmode="decimal" min="0" max="5000" step="any" value="100" required />W</div>
+          </div>
+          <div class="row loads">
+            <span>加装设备</span>
+            <button id="add" type="button"><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#add"/></svg>添加设备</button>
+          </div>
+          <div id="devices"></div>
+          <template id="device">
+            <div class="device">
+              <input type="checkbox" role="switch" checked />
+              <input type="text" placeholder="设备名称" maxlength="24" />
+              <div class="field"><input type="number" inputmode="decimal" min="0" max="5000" step="any" value="0" required />W</div>
+              <button type="button" title="删除设备"><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#delete"/></svg></button>
+            </div>
+          </template>
+          <div class="power">
+            <div class="row">
+              <span>设备用电 <b id="total">—</b></span>
+              <strong id="available"></strong>
+            </div>
+            <div class="meter"><div id="usage"></div></div>
+          </div>
+        </section>
+      </form>
+
+      <div class="results">
+        <section id="summary" class="card summary" aria-label="电量收支">
+          <img class="battery" src="./assets/battery-Dqm-3j1J.svg" alt="" />
+          <div class="balance" aria-live="polite" aria-atomic="true">
+            <h2>首日净变化 <span id="status"></span></h2>
+            <div class="metric"><strong id="net">—</strong> Ah</div>
+          </div>
+          <div class="remaining">
+            <div class="row"><span>当前 <b id="percent">—</b></span><span>日末 <b id="remaining">—</b></span></div>
+            <div class="meter"><div id="fill"></div></div>
+          </div>
+          <dl class="details">
+            <div>
+              <dt><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#bolt"/></svg><span id="ride-label">骑行补电</span></dt>
+              <dd><b id="ride">—</b> Ah</dd>
+            </div>
+            <div>
+              <dt><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#battery"/></svg>启动耗电</dt>
+              <dd><b id="start">—</b> Ah</dd>
+            </div>
+            <div>
+              <dt><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#moon"/></svg>停放耗电</dt>
+              <dd><b id="loss">—</b> Ah</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card forecast" id="forecast">
+          <div class="row">
+            <h2><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#trend"/></svg>电量趋势</h2>
+            <div id="period" class="segments" role="group" aria-label="预测天数">
+              <button type="button" aria-pressed="false" value="0">首日</button>
+              <button type="button" aria-pressed="true" value="7">7 天</button>
+              <button type="button" aria-pressed="false" value="14">14 天</button>
+              <button type="button" aria-pressed="false" value="30">30 天</button>
+            </div>
+          </div>
+          <div class="legend"><span>日常骑行</span><span>连续停放</span></div>
+          <div class="chart" id="chart">
+            <svg id="plot" aria-hidden="true"></svg>
+            <input type="range" id="day" aria-label="查看每日预估电量" min="0" max="7" value="0" />
+            <div id="tooltip" hidden></div>
+          </div>
+          <p class="caption" id="chart-note"></p>
+        </section>
+
+        <section class="card ledger">
+          <div class="row">
+            <h2><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#route"/></svg>首日明细</h2>
+            <span id="theory"></span>
+          </div>
+          <dl>
+            <div><dt>最低电量</dt><dd id="low">—</dd></div>
+            <div><dt>最高电量</dt><dd id="high">—</dd></div>
+            <div><dt>日末剩余</dt><dd id="ending">—</dd></div>
+          </dl>
+          <table aria-label="各行程剩余电量（Ah）">
+            <thead><tr><th>行程</th><th>启动前</th><th>启动后</th><th>骑行后</th><th>停放后</th></tr></thead>
+            <tbody id="records"></tbody>
+          </table>
+          <p class="caption" id="limits"></p>
+        </section>
+        <section class="card estimate">
+          <h2><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#timer"/></svg>充满时间预估</h2>
+          <dl>
+            <div><dt id="continuous-label">连续骑行</dt><dd id="full-time">—</dd></div>
+            <div><dt>按日常骑行</dt><dd id="full-day">—</dd></div>
+          </dl>
+          <p class="caption" id="first-full" hidden></p>
+          <div class="tip">
+            <svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#info"/></svg>
+            <p id="tip"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="wrap">适用于 12V 车用铅酸电池，计算结果仅供参考。<span id="save-note"></span></footer>
+
+    <dialog id="guide" aria-labelledby="guide-title">
+      <div class="row">
+        <h2 id="guide-title">计算说明</h2>
+        <form method="dialog"><button aria-label="关闭说明"><svg aria-hidden="true"><use href="./assets/icons-Ixq81YFc.svg#close"/></svg></button></form>
+      </div>
+      <div class="instructions">
+        <h3>静置电压与当前电量</h3>
+        <p>使用熄火后充分静置的电压。下表是 12V 普通铅酸电池的估算值，两个电压之间按比例换算，表外取 0% 或 100%。不适用于锂电池，也不能据此判断电池健康度。</p>
+        <table aria-label="静置电压与电量对照"><thead><tr><th>静置电压</th><th>剩余电量</th></tr></thead><tbody id="reference"></tbody></table>
+        <h3>如何填写行程</h3>
+        <p>简易模式把所有启动耗电合并到骑行前，适合只知道合计里程的情况。多行程模式按列表顺序逐段扣除启动耗电、计算骑行增减，再扣除该段停放耗电。每段可选平均车速或直接填写骑行分钟数，启动次数填 0 可表示中途未熄火。</p>
+        <p>首次切换多行程会把总里程均分为两段，并预填两段间的停放时长。请按实际行程修改。可单独填写某一段的发电余量与设备总功率，覆盖全局功率。两种模式共享电池、启动与全局用电参数。</p>
+        <h3>电量收支</h3>
+        <p>默认参数仅作示例。发电机余量为扣除原车负载后的平均功率。只列入尚未扣除的加装设备，按骑行期间的平均功率填写。关闭设备开关即可暂时排除它。</p>
+        <ul>
+          <li>骑行时长（小时）= 本段里程 ÷ 平均车速，或直接使用实测时长</li>
+          <li>剩余功率 = 发电机余量 − 已开启的设备功率</li>
+          <li>骑行补电（Ah）= 剩余功率 × 骑行时长 ÷ 12 × 充电效率。功率为负时由电池供电，放电不乘充电效率。</li>
+          <li>停放耗电（Ah）= 静态电流（mA）÷ 1000 × 停放时长。自动模式按 24 小时减去骑行时长计算。</li>
+          <li>启动耗电（Ah）= 平均启动电流（A）× 每次启动秒数 × 次数 ÷ 3600。启动视为瞬时扣电，未额外占用一天的时长。</li>
+          <li>理论净值 = 骑行电量变化 − 启动耗电 − 停放耗电。首日净变化 = 日末剩余电量 − 初始电量，已考虑各阶段容量上限与零电量下限。</li>
+        </ul>
+        <h3>趋势与充满时间</h3>
+        <p>日常骑行每天重复同一份行程，连续停放按每天 24 小时算。电量最低为零，充满后多出的电量不再累积。手动缩短停放时间时，未计入的时段按零消耗处理。</p>
+        <p>连续骑行假设按首段功率及其启动耗电持续骑行。日常骑行按每段的实际顺序估算首次充满时间。电量耗尽后仍按行程继续模拟，不代表能够启动车辆。未考虑温度、老化、段内转速变化和接近满电时的充电降速，实际时间可能更长。</p>
+      </div>
+    </dialog>
+    <noscript>请启用 JavaScript 以计算电量。</noscript>
+  </body>
+</html>
